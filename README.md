@@ -20,6 +20,7 @@ Get:
 ## Features
 
 - **Push-to-talk** (hold Right Ctrl) or **toggle mode** (tap to start/stop) — configurable hotkey, works system-wide
+- **Live preview** — a Wispr-style caption overlay shows your words *as you speak* (incremental greedy transcription, ~2 updates/sec), then the cleaned final text lands at your cursor on release; the overlay never steals focus from the app you're dictating into
 - **Local speech-to-text** — [faster-whisper](https://github.com/SYSTRAN/faster-whisper) on your NVIDIA GPU (CUDA via pip, no CUDA Toolkit install) or CPU
 - **LLM cleanup** — removes filler words and false starts, fixes punctuation, auto-formats lists and paragraphs; runs locally via [Ollama](https://ollama.com) (optional Claude/OpenAI API backends)
 - **Tone adapts to the app in focus** — casual in Slack/Teams/Discord, formal in Outlook/Word, literal in editors and terminals
@@ -67,6 +68,7 @@ Tray icon → **Settings…**
 | STT device | auto (CUDA → CPU fallback) / cuda / cpu |
 | LLM backend | `ollama` (local, default) / `anthropic` / `openai` |
 | Tone adaptation | on/off (per-app mapping editable in `config.json`) |
+| Live preview | on/off — caption overlay showing words as you speak |
 | Insert method | type (SendInput) / paste (clipboard) |
 
 Config lives at `%APPDATA%\WhisperKey\config.json`; logs at `%APPDATA%\WhisperKey\whisperkey.log`.
@@ -98,6 +100,7 @@ Known limitations: Windows-only; the clipboard-paste fallback restores text but 
 whisperkey/
 ├── hotkey.py       WH_KEYBOARD_LL hook — push-to-talk needs key-up events, which RegisterHotKey can't provide
 ├── audio.py        WASAPI capture via sounddevice; opens at the device's native rate, resamples to 16 kHz
+├── overlay.py      live-caption window (WS_EX_NOACTIVATE, Win32-driven visibility — never steals focus)
 ├── stt.py          faster-whisper, CUDA (int8_float16) with CPU (int8) fallback; wires pip's CUDA DLLs
 ├── cleanup.py      LLM post-processing: prompt + one-shot example, per-app tone hints, preamble stripping
 ├── inject.py       SendInput KEYEVENTF_UNICODE typing (surrogate-pair aware) + clipboard paste w/ restore

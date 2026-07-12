@@ -10,6 +10,7 @@ from . import audio, cleanup, elevation, inject
 from .audio import SAMPLE_RATE
 from .config import Config
 from .hotkey import HotkeyListener
+from .overlay import Overlay
 from .stt import Transcriber
 
 log = logging.getLogger(__name__)
@@ -22,9 +23,11 @@ class WhisperKeyApp:
         self.cfg = Config()
         self.recorder = audio.Recorder()
         self.transcriber = Transcriber(self.cfg["whisper_model"], self.cfg["stt_device"])
+        self.overlay = Overlay()
         self.state = IDLE
         self._target_exe = None
         self._esc_hook = None
+        self._preview_thread = None
         self._status_listeners = []   # callables(state)
         self._notify = lambda title, msg: log.info("NOTIFY %s: %s", title, msg)
         self.hotkey = HotkeyListener(
@@ -32,6 +35,8 @@ class WhisperKeyApp:
             on_start=self.start_recording, on_stop=self.stop_recording,
         )
         self.transcriber.preload()
+        if self.cfg.get("live_preview", True):
+            self.overlay.warm()
 
     # --- wiring for the tray ---------------------------------------------
     def on_status_change(self, fn):
@@ -77,14 +82,39 @@ class WhisperKeyApp:
             "esc", lambda e: self.cancel_recording(), suppress=False)
         self._set_state(LISTENING)
         self._beep(880, 60)  # mic is live — speak after the beep
+        if self.cfg.get("live_preview", True):
+            self.overlay.show(None)
+            self._preview_thread = threading.Thread(
+                target=self._preview_loop, daemon=True, name="preview")
+            self._preview_thread.start()
+
+    def _preview_loop(self):
+        """Re-transcribe the growing buffer with fast greedy passes and show
+        the words in the overlay while the user is still speaking."""
+        last_len = 0
+        while self.state == LISTENING:
+            clip = self.recorder.snapshot()
+            # wait until there's meaningfully new audio (≥0.7s total, ≥0.4s new)
+            if len(clip) >= int(0.7 * SAMPLE_RATE) and len(clip) - last_len >= int(0.4 * SAMPLE_RATE):
+                last_len = len(clip)
+                try:
+                    text = self.transcriber.transcribe(
+                        clip, language=self.cfg["language"], fast=True)
+                except Exception:
+                    log.exception("preview transcription failed; preview stopped")
+                    return
+                if self.state == LISTENING:
+                    self.overlay.update(text or None)
+            time.sleep(0.15)
 
     def cancel_recording(self):
         """Esc while recording: discard the clip, insert nothing."""
         if self.state != LISTENING:
             return
         self._unhook_esc()
-        self.recorder.stop()
         self._set_state(IDLE)
+        self.recorder.stop()
+        self.overlay.hide()
         self._beep(330, 120)
         log.info("recording cancelled")
 
@@ -92,13 +122,18 @@ class WhisperKeyApp:
         if self.state != LISTENING:
             return
         self._unhook_esc()
+        self._set_state(TRANSCRIBING)  # ends the preview loop
         clip = self.recorder.stop()
-        self._set_state(TRANSCRIBING)
         self._beep(660, 50)
         threading.Thread(target=self._process, args=(clip,), daemon=True).start()
 
     def _process(self, clip):
         try:
+            # let a still-running preview pass finish before the final pass
+            if self._preview_thread is not None:
+                self._preview_thread.join(timeout=5)
+                self._preview_thread = None
+
             duration = len(clip) / SAMPLE_RATE
             if duration < self.cfg["min_record_seconds"]:
                 log.info("clip too short (%.2fs), ignoring", duration)
@@ -113,12 +148,15 @@ class WhisperKeyApp:
             tone = None
             if self._target_exe:
                 tone = self.cfg["tone_map"].get(self._target_exe)
+            if self.cfg["cleanup_enabled"]:
+                self.overlay.update("✨ Cleaning up…")
             try:
                 text = cleanup.clean(text, self.cfg, tone=tone)
             except cleanup.CleanupError as e:
                 log.warning("cleanup failed, inserting raw transcript: %s", e)
                 self._notify("WhisperKey", f"LLM cleanup failed ({e}); inserted raw transcript.")
 
+            self.overlay.hide()
             if elevation.foreground_blocked_by_uipi():
                 self._notify(
                     "WhisperKey",
@@ -134,6 +172,7 @@ class WhisperKeyApp:
             log.exception("pipeline failed")
             self._notify("WhisperKey", f"Dictation failed: {e}")
         finally:
+            self.overlay.hide()
             self._set_state(IDLE)
 
     # --- settings apply ----------------------------------------------------

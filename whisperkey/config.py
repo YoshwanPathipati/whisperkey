@@ -47,6 +47,7 @@ DEFAULTS = {
     # Recording
     "min_record_seconds": 0.4,
     "sound_feedback": True,        # short beeps: mic ready / processing / cancelled
+    "live_preview": True,          # Wispr-style caption overlay while speaking
 }
 
 

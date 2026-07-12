@@ -74,13 +74,17 @@ def _run(app):
         ttk.Checkbutton(frm, text="Adapt tone to focused app", variable=tone_var).grid(
             row=8, column=0, columnspan=2, sticky="w", **pad)
 
+        preview_var = tk.BooleanVar(value=cfg.get("live_preview", True))
+        ttk.Checkbutton(frm, text="Live preview while speaking", variable=preview_var).grid(
+            row=9, column=0, columnspan=2, sticky="w", **pad)
+
         inject_var = tk.StringVar(value=cfg["injection_mode"])
-        row("Insert method", ttk.Combobox(frm, textvariable=inject_var, values=INJECTION_CHOICES, state="readonly"), 9)
+        row("Insert method", ttk.Combobox(frm, textvariable=inject_var, values=INJECTION_CHOICES, state="readonly"), 10)
 
         ttk.Label(
             frm, foreground="#666",
             text="API keys are read from ANTHROPIC_API_KEY / OPENAI_API_KEY\nenvironment variables — nothing is stored on disk.",
-        ).grid(row=10, column=0, columnspan=2, sticky="w", **pad)
+        ).grid(row=11, column=0, columnspan=2, sticky="w", **pad)
 
         def save():
             cfg["hotkey"] = hotkey_var.get().strip() or "right ctrl"
@@ -92,12 +96,13 @@ def _run(app):
             cfg["ollama_model"] = ollama_var.get().strip()
             cfg["anthropic_model"] = anthropic_var.get().strip()
             cfg["tone_by_app"] = tone_var.get()
+            cfg["live_preview"] = preview_var.get()
             cfg["injection_mode"] = inject_var.get()
             app.apply_settings()
             root.destroy()
 
         btns = ttk.Frame(frm)
-        btns.grid(row=11, column=0, columnspan=2, sticky="e", **pad)
+        btns.grid(row=12, column=0, columnspan=2, sticky="e", **pad)
         ttk.Button(btns, text="Cancel", command=root.destroy).pack(side="right", padx=4)
         ttk.Button(btns, text="Save", command=save).pack(side="right")
 

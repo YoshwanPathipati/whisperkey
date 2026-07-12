@@ -105,6 +105,17 @@ class Recorder:
             log.warning("audio stream status: %s", status)
         self._frames.append(indata.copy())
 
+    def snapshot(self) -> np.ndarray:
+        """Audio captured so far, without stopping — for live preview.
+        List append is atomic under the GIL, so copying the frame list is safe."""
+        frames = list(self._frames)
+        if not frames:
+            return np.zeros(0, dtype=np.float32)
+        audio = np.concatenate(frames)[:, 0]
+        if self._stream_rate != SAMPLE_RATE:
+            audio = _resample(audio, self._stream_rate, SAMPLE_RATE)
+        return audio
+
     def stop(self) -> np.ndarray:
         """Stop capturing and return mono float32 audio at 16 kHz."""
         with self._lock:

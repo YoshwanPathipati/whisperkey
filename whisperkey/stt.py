@@ -34,6 +34,7 @@ class Transcriber:
         self.device = device
         self._model = None
         self._lock = threading.Lock()
+        self._transcribe_lock = threading.Lock()  # interim + final passes share the model
 
     def _load(self):
         if self._model is not None:
@@ -73,17 +74,23 @@ class Transcriber:
                 self.device = device
                 self._model = None
 
-    def transcribe(self, audio, language=None) -> str:
-        """audio: float32 numpy array at 16 kHz, or a path to an audio file."""
+    def transcribe(self, audio, language=None, fast=False) -> str:
+        """audio: float32 numpy array at 16 kHz, or a path to an audio file.
+
+        fast=True uses greedy decoding — lower accuracy, ~2-3x quicker; used
+        for the live preview passes while the final pass keeps beam search.
+        """
         model = self._load()
-        segments, info = model.transcribe(
-            audio,
-            language=language,
-            beam_size=5,
-            vad_filter=True,
-            vad_parameters={"min_silence_duration_ms": 500},
-        )
-        text = " ".join(seg.text.strip() for seg in segments).strip()
-        log.info("transcribed %.1fs of speech (lang=%s): %r",
-                 getattr(info, "duration", 0.0), getattr(info, "language", "?"), text[:120])
+        with self._transcribe_lock:
+            segments, info = model.transcribe(
+                audio,
+                language=language,
+                beam_size=1 if fast else 5,
+                vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 500},
+            )
+            text = " ".join(seg.text.strip() for seg in segments).strip()
+        (log.debug if fast else log.info)(
+            "transcribed %.1fs of speech (lang=%s, fast=%s): %r",
+            getattr(info, "duration", 0.0), getattr(info, "language", "?"), fast, text[:120])
         return text
