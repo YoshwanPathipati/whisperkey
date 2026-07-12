@@ -28,11 +28,23 @@ class HotkeyListener:
             for h in self._hooks:
                 keyboard.unhook(h)
             self._hooks = []
-            self.key = key
+            self.key = key.strip().lower()
             self.mode = mode
-            self._hooks.append(keyboard.on_press_key(key, self._pressed, suppress=False))
-            self._hooks.append(keyboard.on_release_key(key, self._released, suppress=False))
-            log.info("hotkey bound: %s (%s)", key, mode)
+            # A full hook filtered by event *name*, not on_press_key: the
+            # keyboard lib matches per-key hooks by scan code, and left/right
+            # modifier pairs share one (both Ctrls are 29), so "right ctrl"
+            # would fire on Left Ctrl too. Event names distinguish the sides.
+            keyboard.hook(self._on_event)
+            self._hooks.append(self._on_event)  # unhook() takes the callback
+            log.info("hotkey bound: %s (%s)", self.key, mode)
+
+    def _on_event(self, event):
+        if event.name is None or event.name.lower() != self.key:
+            return
+        if event.event_type == keyboard.KEY_DOWN:
+            self._pressed(event)
+        elif event.event_type == keyboard.KEY_UP:
+            self._released(event)
 
     def _pressed(self, event):
         if self._down:
