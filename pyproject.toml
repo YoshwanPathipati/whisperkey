@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whisperkey"
+version = "0.1.0"
+description = "Local, private push-to-talk voice dictation for Windows: hotkey -> Whisper -> LLM cleanup -> typed at your cursor."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+keywords = ["dictation", "speech-to-text", "whisper", "windows", "voice-typing"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "faster-whisper>=1.1.0",
+    "sounddevice>=0.5",
+    "numpy",
+    "keyboard>=0.13.5",
+    "pystray>=0.19",
+    "Pillow",
+    "requests",
+]
+
+[project.optional-dependencies]
+cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12>=9"]
+api = ["anthropic"]
+
+[project.scripts]
+whisperkey = "whisperkey.__main__:main"
+
+[tool.setuptools]
+packages = ["whisperkey"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E402"]  # stt.py must wire CUDA DLL paths before importing faster_whisper
+
+[tool.ruff.lint.per-file-ignores]
+# Long lines here are prose (LLM prompt text, UI label strings), not code.
+"whisperkey/cleanup.py" = ["E501"]
+"whisperkey/settings_ui.py" = ["E501"]

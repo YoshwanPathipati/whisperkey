@@ -1,0 +1,17 @@
+# Environments
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Generated test fixtures (recreate with scripts/make_test_audio.ps1)
+scripts/test_audio.wav
+
+# Editors
+.vscode/
+.idea/

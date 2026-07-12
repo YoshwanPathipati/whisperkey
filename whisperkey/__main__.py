@@ -1,0 +1,57 @@
+"""Entry point: python -m whisperkey"""
+import ctypes
+import logging
+import logging.handlers
+import sys
+
+from .config import APP_DIR, LOG_PATH
+
+ERROR_ALREADY_EXISTS = 183
+
+
+def _acquire_single_instance():
+    """Named mutex so a second launch exits instead of duplicating hooks.
+    The handle is held (leaked deliberately) for the process lifetime."""
+    ctypes.windll.kernel32.CreateMutexW(None, False, "WhisperKey_SingleInstance")
+    if ctypes.windll.kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
+        ctypes.windll.user32.MessageBoxW(
+            None,
+            "WhisperKey is already running.\n\n"
+            "Look for the microphone icon in the system tray "
+            "(bottom-right, near the clock — click ^ if icons are hidden).",
+            "WhisperKey",
+            0x40,  # MB_ICONINFORMATION
+        )
+        sys.exit(0)
+
+
+def _setup_logging():
+    APP_DIR.mkdir(parents=True, exist_ok=True)
+    fmt = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+    handlers = [
+        logging.StreamHandler(),
+        logging.handlers.RotatingFileHandler(
+            LOG_PATH, maxBytes=1_000_000, backupCount=2, encoding="utf-8"
+        ),
+    ]
+    logging.basicConfig(level=logging.INFO, format=fmt, handlers=handlers)
+
+
+def main():
+    _acquire_single_instance()
+    _setup_logging()
+    log = logging.getLogger("whisperkey")
+    log.info("starting WhisperKey")
+
+    from .app import WhisperKeyApp
+    from .settings_ui import open_settings
+    from .tray import Tray
+
+    app = WhisperKeyApp()
+    tray = Tray(app, open_settings=lambda: open_settings(app))
+    tray.run()  # blocks until Quit
+    log.info("WhisperKey exited")
+
+
+if __name__ == "__main__":
+    main()
