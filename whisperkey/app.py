@@ -95,7 +95,9 @@ class WhisperKeyApp:
         while self.state == LISTENING:
             clip = self.recorder.snapshot()
             # wait until there's meaningfully new audio (≥0.7s total, ≥0.4s new)
-            if len(clip) >= int(0.7 * SAMPLE_RATE) and len(clip) - last_len >= int(0.4 * SAMPLE_RATE):
+            enough = len(clip) >= int(0.7 * SAMPLE_RATE)
+            fresh = len(clip) - last_len >= int(0.4 * SAMPLE_RATE)
+            if enough and fresh:
                 last_len = len(clip)
                 try:
                     text = self.transcriber.transcribe(
