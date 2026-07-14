@@ -1,8 +1,8 @@
 # 🎤 WhisperKey
 
-**Free, local, private voice dictation for Windows.** Hold a key, speak, release — clean, well-formatted text is typed at your cursor in whatever app you're using: Slack, VS Code, browsers, Word, terminals, anywhere.
+**Free, open-source Wispr Flow alternative for Windows.** Hold a key, speak, release — clean, well-formatted text is typed at your cursor in whatever app you're using: Slack, VS Code, browsers, Word, terminals, anywhere.
 
-Think Wispr Flow, but open source, running 100% on your machine, with no subscription and no audio ever leaving your computer.
+Local, private, no subscription. Everything runs on your machine — no audio ever leaves your computer.
 
 ```
 hold Right Ctrl ──▶ 🎙 mic ──▶ Whisper (local GPU/CPU) ──▶ LLM cleanup (local) ──▶ typed at your cursor
@@ -34,7 +34,7 @@ Get:
 Requirements: **Windows 10/11**, **Python 3.10+** ([python.org](https://python.org), check "Add to PATH"). An NVIDIA GPU is optional but makes transcription ~5-10x faster. [Ollama](https://ollama.com) is optional but recommended for the cleanup pass.
 
 ```powershell
-git clone https://github.com/YOURUSER/whisperkey
+git clone https://github.com/YoshwanPathipati/whisperkey
 cd whisperkey
 .\install.ps1              # add -AutoStart to launch on every boot
 ```

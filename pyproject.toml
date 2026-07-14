@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "whisperkey"
 version = "0.1.0"
-description = "Local, private push-to-talk voice dictation for Windows: hotkey -> Whisper -> LLM cleanup -> typed at your cursor."
+description = "Free, open-source Wispr Flow alternative: local push-to-talk voice dictation for Windows (Whisper + LLM cleanup, no cloud)."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-keywords = ["dictation", "speech-to-text", "whisper", "windows", "voice-typing"]
+keywords = ["dictation", "speech-to-text", "whisper", "windows", "voice-typing", "wispr-flow", "open-source", "local", "private"]
 classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
