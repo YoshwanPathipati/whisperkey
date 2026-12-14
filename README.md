@@ -1,5 +1,14 @@
 # 🎤 WhisperKey
 
+<p>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows"/>
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"/>
+  <img src="https://img.shields.io/badge/STT-faster--whisper-111827" alt="faster-whisper"/>
+  <img src="https://img.shields.io/badge/LLM-Ollama%20(local)-000000?logo=ollama&logoColor=white" alt="Ollama"/>
+  <img src="https://img.shields.io/badge/runs-100%25%20offline-16A34A" alt="Offline"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"/></a>
+</p>
+
 **Free, open-source Wispr Flow alternative for Windows.** Hold a key, speak, release — clean, well-formatted text is typed at your cursor in whatever app you're using: Slack, VS Code, browsers, Word, terminals, anywhere.
 
 Local, private, no subscription. Everything runs on your machine — no audio ever leaves your computer.
@@ -120,3 +129,8 @@ Issues and PRs welcome. Keep it dependency-light and Windows-native. Run `ruff c
 ## License
 
 [MIT](LICENSE)
+
+## Author
+
+Built by **Yoshwan Pathipati**, software engineer focused on cloud security and AI.
+[LinkedIn](https://www.linkedin.com/in/yoshwan-pathipati) · [GitHub](https://github.com/YoshwanPathipati) · [Portfolio](https://yoshwanpathipati.com)
