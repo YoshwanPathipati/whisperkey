@@ -106,6 +106,21 @@ Known limitations: Windows-only; the clipboard-paste fallback restores text but 
 
 ## Architecture
 
+How one dictation flows through the app (`app.py` state machine):
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> LISTENING: hotkey down<br/>remember focused app, open mic, beep
+    LISTENING --> LISTENING: every ~0.4s of new audio<br/>fast greedy pass → live caption overlay
+    LISTENING --> IDLE: Esc<br/>discard clip
+    LISTENING --> TRANSCRIBING: hotkey up
+    TRANSCRIBING --> IDLE: clip too short / no speech
+    TRANSCRIBING --> IDLE: Whisper → LLM cleanup (tone from focused app)<br/>→ SendInput, or clipboard if window is elevated
+```
+
+If the LLM backend fails, the raw transcript is inserted instead of nothing, and the user gets a notification.
+
 ```
 whisperkey/
 ├── hotkey.py       WH_KEYBOARD_LL hook — push-to-talk needs key-up events, which RegisterHotKey can't provide
