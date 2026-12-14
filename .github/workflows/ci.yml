@@ -6,16 +6,18 @@ on:
   pull_request:
 
 jobs:
-  lint:
+  lint-and-test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install ruff
-        run: pip install ruff
+      - name: Install
+        run: pip install ruff pytest requests
       - name: Lint
-        run: ruff check whisperkey scripts
+        run: ruff check whisperkey scripts tests
       - name: Byte-compile
         run: python -m compileall whisperkey
+      - name: Test
+        run: pytest -q

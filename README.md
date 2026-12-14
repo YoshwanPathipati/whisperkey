@@ -1,6 +1,7 @@
 # 🎤 WhisperKey
 
 <p>
+  <a href="https://github.com/YoshwanPathipati/whisperkey/actions/workflows/ci.yml"><img src="https://github.com/YoshwanPathipati/whisperkey/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?logo=windows&logoColor=white" alt="Windows"/>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"/>
   <img src="https://img.shields.io/badge/STT-faster--whisper-111827" alt="faster-whisper"/>
@@ -120,11 +121,11 @@ whisperkey/
 └── config.py       JSON settings in %APPDATA%
 ```
 
-Test scripts (each stage is verifiable in isolation): `scripts/test_stt.py`, `scripts/test_cleanup.py`, `scripts/test_inject.py` (injects into a self-owned window with a focus guard).
+Unit tests (`pytest`, run in CI on Windows on every push) cover transcript cleanup, config handling and Unicode/surrogate-pair key injection. Manual stage scripts (each stage is verifiable in isolation): `scripts/test_stt.py`, `scripts/test_cleanup.py`, `scripts/test_inject.py` (injects into a self-owned window with a focus guard).
 
 ## Contributing
 
-Issues and PRs welcome. Keep it dependency-light and Windows-native. Run `ruff check whisperkey` before submitting.
+Issues and PRs welcome. Keep it dependency-light and Windows-native. Run `ruff check whisperkey tests` and `pytest` before submitting.
 
 ## License
 
