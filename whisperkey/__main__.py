@@ -4,6 +4,7 @@ import logging
 import logging.handlers
 import os
 import sys
+import traceback
 
 from .config import APP_DIR, LOG_PATH
 
@@ -38,23 +39,26 @@ def _setup_logging():
     logging.basicConfig(level=logging.INFO, format=fmt, handlers=handlers)
 
 
-def _selftest(wav, out):
+def _selftest(wav, out) -> int:
     """Release check for the packaged app: load every module, transcribe a
-    file with the smallest model, write the text to `out`."""
-    from . import app, settings_ui, tray  # noqa: F401
-    from .stt import Transcriber
+    file with the smallest model, write the text (or the error) to `out`."""
+    try:
+        from . import app, settings_ui, tray  # noqa: F401
+        from .stt import Transcriber
 
-    text = Transcriber("tiny", "cpu").transcribe(wav, language="en")
+        result, code = Transcriber("tiny", "cpu").transcribe(wav, language="en"), 0
+    except Exception:  # a windowed exe would show a dialog and wait forever
+        result, code = traceback.format_exc(), 1
     with open(out, "w", encoding="utf-8") as f:
-        f.write(text)
+        f.write(result)
+    return code
 
 
 def main():
     if sys.stderr is None:  # windowed exe has no console; libraries still write to it
         sys.stdout = sys.stderr = open(os.devnull, "w")
     if sys.argv[1:2] == ["--selftest"]:
-        _selftest(*sys.argv[2:4])
-        return
+        sys.exit(_selftest(*sys.argv[2:4]))
     _acquire_single_instance()
     _setup_logging()
     log = logging.getLogger("whisperkey")

@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -38,12 +42,14 @@ jobs:
       - name: Install it and transcribe speech with the installed app
         run: |
           .\scripts\make_test_audio.ps1
+          Write-Host "installing"
           $p = Start-Process dist\WhisperKey-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES" -Wait -PassThru
           if ($p.ExitCode) { throw "installer exit $($p.ExitCode)" }
+          Write-Host "running the self-test"
           $exe = "$env:LOCALAPPDATA\Programs\WhisperKey\WhisperKey.exe"
           $out = "$env:RUNNER_TEMP\selftest.txt"
           $p = Start-Process $exe "--selftest `"$PWD\scripts\test_audio.wav`" `"$out`"" -PassThru
-          if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "self-test timed out" }
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "self-test timed out" }
           if (Test-Path $out) { Get-Content $out }
           if ($p.ExitCode) { throw "self-test exit $($p.ExitCode)" }
           if (-not (Select-String -Path $out -Pattern "Thursday" -Quiet)) { throw "transcript is wrong" }
