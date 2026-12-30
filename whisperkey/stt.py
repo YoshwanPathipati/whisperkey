@@ -5,24 +5,36 @@ import sys
 import threading
 from pathlib import Path
 
+from . import stt_devices
+
 log = logging.getLogger(__name__)
 
+COMPUTE_TYPE = {
+    # int8_float16 keeps VRAM low enough to coexist with Ollama on 6 GB
+    "cuda": "int8_float16",
+    "cpu": "int8",
+}
 
-def _register_cuda_dlls():
+
+def _register_cuda_dlls() -> bool:
     """Make the pip-installed cuBLAS/cuDNN DLLs findable by ctranslate2.
 
     On Windows the NVIDIA wheels drop their DLLs inside site-packages and
-    nothing adds them to the search path automatically.
+    nothing adds them to the search path automatically. Returns whether any
+    were found.
     """
     base = Path(sys.prefix) / "Lib" / "site-packages" / "nvidia"
+    found = False
     for sub in ("cublas", "cudnn"):
         p = base / sub / "bin"
         if p.is_dir():
             os.add_dll_directory(str(p))
             os.environ["PATH"] = str(p) + os.pathsep + os.environ.get("PATH", "")
+            found = True
+    return found
 
 
-_register_cuda_dlls()
+_HAS_CUDA_DLLS = _register_cuda_dlls()
 from faster_whisper import WhisperModel  # noqa: E402
 
 
@@ -42,14 +54,11 @@ class Transcriber:
         with self._lock:
             if self._model is not None:
                 return self._model
-            attempts = []
-            if self.device in ("auto", "cuda"):
-                # int8_float16 keeps VRAM low enough to coexist with Ollama on 6 GB
-                attempts.append(("cuda", "int8_float16"))
-            if self.device in ("auto", "cpu"):
-                attempts.append(("cpu", "int8"))
+            devices = stt_devices.to_try(
+                self.device, getattr(sys, "frozen", False), _HAS_CUDA_DLLS)
             last_err = None
-            for dev, compute in attempts:
+            for dev in devices:
+                compute = COMPUTE_TYPE[dev]
                 try:
                     log.info("loading whisper %s on %s (%s)", self.model_size, dev, compute)
                     self._model = WhisperModel(
@@ -91,6 +100,7 @@ class Transcriber:
             )
             text = " ".join(seg.text.strip() for seg in segments).strip()
         (log.debug if fast else log.info)(
-            "transcribed %.1fs of speech (lang=%s, fast=%s): %r",
-            getattr(info, "duration", 0.0), getattr(info, "language", "?"), fast, text[:120])
+            # Length only: what people dictate must never reach the log file.
+            "transcribed %.1fs of speech (lang=%s, fast=%s): %d chars",
+            getattr(info, "duration", 0.0), getattr(info, "language", "?"), fast, len(text))
         return text

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "whisperkey"
-version = "0.1.0"
+version = "0.2.0"
 description = "Free, open-source Wispr Flow alternative: local push-to-talk voice dictation for Windows (Whisper + LLM cleanup, no cloud)."
 readme = "README.md"
 license = { file = "LICENSE" }

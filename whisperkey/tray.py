@@ -1,14 +1,17 @@
 """System tray icon showing idle / listening / transcribing, with a menu."""
 import logging
 import os
+import webbrowser
 
 import pystray
 from PIL import Image, ImageDraw
 
 from . import autostart
-from .config import LOG_PATH
+from .config import CONFIG_PATH, LOG_PATH
 
 log = logging.getLogger(__name__)
+
+FEEDBACK_URL = "https://github.com/YoshwanPathipati/whisperkey/issues/new"
 
 STATE_COLORS = {
     "idle": (110, 110, 110),
@@ -49,6 +52,7 @@ class Tray:
                 ),
                 pystray.MenuItem("Settings…", lambda: open_settings()),
                 pystray.MenuItem("Open log", lambda: os.startfile(LOG_PATH)),
+                pystray.MenuItem("Send feedback", lambda: webbrowser.open(FEEDBACK_URL)),
                 pystray.Menu.SEPARATOR,
                 pystray.MenuItem("Quit", self._quit),
             ),
@@ -76,4 +80,15 @@ class Tray:
 
     def run(self):
         """Blocks; call from the main thread."""
-        self.icon.run()
+        self.icon.run(setup=self._on_ready)
+
+    def _on_ready(self, icon):
+        icon.visible = True
+        if not CONFIG_PATH.exists():
+            self.app.cfg.save()
+            hotkey = self.app.cfg["hotkey"].title()
+            self.notify(
+                "WhisperKey is running",
+                f"Hold {hotkey}, speak, release. The speech model downloads once "
+                "(about 460 MB), so the first dictation takes a few minutes.",
+            )

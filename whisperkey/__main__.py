@@ -2,6 +2,7 @@
 import ctypes
 import logging
 import logging.handlers
+import os
 import sys
 
 from .config import APP_DIR, LOG_PATH
@@ -37,7 +38,23 @@ def _setup_logging():
     logging.basicConfig(level=logging.INFO, format=fmt, handlers=handlers)
 
 
+def _selftest(wav, out):
+    """Release check for the packaged app: load every module, transcribe a
+    file with the smallest model, write the text to `out`."""
+    from . import app, settings_ui, tray  # noqa: F401
+    from .stt import Transcriber
+
+    text = Transcriber("tiny", "cpu").transcribe(wav, language="en")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def main():
+    if sys.stderr is None:  # windowed exe has no console; libraries still write to it
+        sys.stdout = sys.stderr = open(os.devnull, "w")
+    if sys.argv[1:2] == ["--selftest"]:
+        _selftest(*sys.argv[2:4])
+        return
     _acquire_single_instance()
     _setup_logging()
     log = logging.getLogger("whisperkey")
